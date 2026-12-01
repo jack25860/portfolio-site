@@ -507,3 +507,18 @@ select { cursor: pointer; }
   .topbar { padding: var(--s-3) var(--s-4); }
   .grid-2, .grid-3, .pub-grid { grid-template-columns: 1fr; }
 }
+
+/* inline text button used inside gate notes */
+.link-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0 2px;
+  font: inherit;
+  color: var(--clay, #C94F2B);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.link-btn:hover { opacity: .75; }
+.link-btn:focus-visible { outline: 2px solid var(--clay, #C94F2B); outline-offset: 2px; }

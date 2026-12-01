@@ -18,7 +18,14 @@ admin/admin.js        登入驗證、編輯器、GitHub 發布
 
 ## 後台
 
-網址：`/admin/`　預設密碼：`840928`
+網址：`/admin/`　目前密碼：`840928`
+
+密碼以 SHA-256 存在 `admin/admin.js` 的 `CONFIG.passHash`。要換密碼：把新密碼的 SHA-256 貼進 `passHash`，
+同時把 `CONFIG.passVersion` 改成新的字串（例如日期），再推送。`passVersion` 一變，各裝置上由
+「變更登入密碼」存下的本機密碼就會自動失效，不會再蓋掉網站上的設定。
+
+登不進去時：在登入頁按「清除本機儲存的密碼」，或到瀏覽器 DevTools 執行
+`localStorage.removeItem('portfolio-admin-hash')`，再重新整理即可。
 
 後台是**靜態頁面**，登入只是前端閘門（用來阻擋一般訪客誤入），真正的寫入權限由 GitHub Token 控制。
 在「發布」頁填入 Fine-grained Personal Access Token（權限：**Contents: Read and write**），

@@ -8,8 +8,11 @@
   /* ---------------- config ---------------- */
   var CONFIG = {
     // SHA-256 of the site-owner passphrase (current: 840928).
-    // To rotate: replace this hash with the SHA-256 of the new passphrase and push.
+    // To rotate: replace this hash with the SHA-256 of the new passphrase,
+    // bump passVersion, and push. Bumping passVersion invalidates any
+    // per-device password saved by the "change password" panel below.
     passHash: '21c11ffed43c3852eb8a94cb1fc984c08c9c87ed10c730849046521c89702ad8',
+    passVersion: '2026-12-01-1',
     contentPath: 'content.json',
     seedPath: 'assets/seed.js',
     defaultOwner: 'jack25860',
@@ -499,12 +502,15 @@
       '</div></div>' +
 
       '<div class="panel"><div class="panel-head"><h3 class="panel-title">變更登入密碼</h3></div><div class="panel-body">' +
-      '<p class="field-hint" style="margin:0 0 12px">密碼雜湊存在 <code>admin/admin.js</code> 的 <code>CONFIG.passHash</code>。在這裡改會存在本機瀏覽器，換裝置需重新設定。</p>' +
+      '<p class="field-hint" style="margin:0 0 12px">密碼雜湊存在 <code>admin/admin.js</code> 的 <code>CONFIG.passHash</code>。在這裡改只會存在本機瀏覽器，換裝置需重新設定；站長改過 <code>passHash</code> 後，本機密碼會自動失效。</p>' +
       '<div class="grid-2">' +
       '<label class="field"><span class="field-label">新密碼</span><input type="password" id="newPw" autocomplete="new-password" placeholder="至少 8 個字元"></label>' +
       '<label class="field"><span class="field-label">再輸入一次</span><input type="password" id="newPw2" autocomplete="new-password"></label>' +
       '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
       '<button class="btn btn-ghost btn-sm" id="setPwBtn" type="button">更新本機密碼</button>' +
+      '<button class="btn btn-ghost btn-sm" id="clearPwBtn" type="button">清除本機密碼</button>' +
+      '</div>' +
       '</div></div>';
   };
 
@@ -540,13 +546,19 @@
       renderView();
     });
 
+    var clearPw = $('#clearPwBtn');
+    if (clearPw) clearPw.addEventListener('click', function () {
+      store(LS.hash, null);
+      toast('已清除本機密碼，之後以 admin.js 的 CONFIG.passHash 為準', 'ok');
+    });
+
     var setPw = $('#setPwBtn');
     if (setPw) setPw.addEventListener('click', function () {
       var a = $('#newPw').value, b = $('#newPw2').value;
       if (a.length < 8) return toast('密碼至少 8 個字元', 'err');
       if (a !== b) return toast('兩次輸入不一致', 'err');
       sha256(a).then(function (h) {
-        store(LS.hash, h);
+        store(LS.hash, { v: CONFIG.passVersion, h: h });
         toast('本機密碼已更新', 'ok');
         $('#newPw').value = ''; $('#newPw2').value = '';
       }).catch(function (e) { toast(e.message, 'err'); });
@@ -774,9 +786,19 @@
     var err = $('#pwErr');
     var btn = $('#loginBtn');
 
+    var gateClear = $('#gateClearPw');
+    if (gateClear) gateClear.addEventListener('click', function () {
+      store(LS.hash, null);
+      store(LS.session, null);
+      err.hidden = true;
+      input.value = '';
+      input.focus();
+      toast('已清除本機密碼，請用網站設定的密碼登入', 'ok');
+    });
+
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var pw = input.value;
+      var pw = input.value.trim();
       err.hidden = true;
       input.removeAttribute('aria-invalid');
 
@@ -791,9 +813,14 @@
       btn.disabled = true;
       btn.textContent = '驗證中…';
 
-      var localHash = read(LS.hash);
+      // A per-device password saved by the "change password" panel is only
+      // honoured when it was saved against the CURRENT passVersion. A stale
+      // one (saved before the passphrase was rotated) must never win over
+      // CONFIG.passHash, otherwise the new passphrase can never be used.
+      var local = readJSON(LS.hash, null);
+      var localHash = (local && local.v === CONFIG.passVersion) ? local.h : null;
       sha256(pw).then(function (h) {
-        var ok = (localHash && h === localHash) || h === CONFIG.passHash;
+        var ok = h === CONFIG.passHash || (localHash && h === localHash);
         if (ok) {
           store(LS.session, '1');
           enterApp();
@@ -815,6 +842,11 @@
 
   /* ---------------- boot ---------------- */
   function boot() {
+    // Drop a per-device password saved against an older passVersion so it can
+    // never shadow the current CONFIG.passHash.
+    var saved = readJSON(LS.hash, null);
+    if (saved && saved.v !== CONFIG.passVersion) store(LS.hash, null);
+
     initConfirm();
     initLogin();
     initRepControls();
