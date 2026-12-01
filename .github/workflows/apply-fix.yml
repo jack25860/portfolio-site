@@ -1,0 +1,21 @@
+name: apply-fix
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply fix
+        run: |
+          echo "PLACEHOLDER" | base64 -d > /tmp/apply_fix.py
+          python3 /tmp/apply_fix.py
+      - name: Commit and push
+        run: |
+          git config user.name "jack25860"
+          git config user.email "jack25860@users.noreply.github.com"
+          git add -A
+          git commit -m "fix(admin): stale per-device password no longer shadows passHash; cache-bust admin.js; add clear-local-password control"
+          git push
