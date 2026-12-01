@@ -18,7 +18,7 @@ admin/admin.js        登入驗證、編輯器、GitHub 發布
 
 ## 後台
 
-網址：`/admin/`　預設密碼：`portfolio2026`
+網址：`/admin/`　預設密碼：`840928`
 
 後台是**靜態頁面**，登入只是前端閘門（用來阻擋一般訪客誤入），真正的寫入權限由 GitHub Token 控制。
 在「發布」頁填入 Fine-grained Personal Access Token（權限：**Contents: Read and write**），

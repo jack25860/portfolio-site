@@ -7,8 +7,9 @@
 
   /* ---------------- config ---------------- */
   var CONFIG = {
-    // SHA-256 of the site-owner passphrase. Change via the Publish view.
-    passHash: '9881928f60e14fcbd7a28d2166ee4e8ba456daa9df696159dcae35050762895b',
+    // SHA-256 of the site-owner passphrase (current: 840928).
+    // To rotate: replace this hash with the SHA-256 of the new passphrase and push.
+    passHash: '21c11ffed43c3852eb8a94cb1fc984c08c9c87ed10c730849046521c89702ad8',
     contentPath: 'content.json',
     seedPath: 'assets/seed.js',
     defaultOwner: 'jack25860',
